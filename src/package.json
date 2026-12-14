@@ -1,0 +1,8 @@
+{
+  "name": "portfolio-scene",
+  "private": true,
+  "description": "Builds ../assets/js/scene.js from scene.js. Run: npm install && npm run bundle",
+  "scripts": { "bundle": "esbuild scene.js --bundle --minify --format=esm --target=es2020 --legal-comments=none --outfile=../assets/js/scene.js" },
+  "dependencies": { "three": "0.187.0" },
+  "devDependencies": { "esbuild": "^0.25.0" }
+}
