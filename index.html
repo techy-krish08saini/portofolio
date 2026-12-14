@@ -6,146 +6,199 @@
 <title>Krish Saini — CS &amp; AI student, builder, curious mind</title>
 <meta name="description" content="Portfolio of Krish Saini, a first-year B.Tech CS &amp; AI student at Newton School of Technology, exploring AI, robotics, football and space.">
 <meta name="theme-color" content="#080A12">
+<meta name="color-scheme" content="dark">
 <meta property="og:title" content="Krish Saini — CS &amp; AI student, builder, curious mind">
 <meta property="og:description" content="An explorer of technology, ideas, and everything in between.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://krish-saini.vercel.app/">
-<meta property="og:image" content="https://krish-saini.vercel.app/assets/img/og.jpg">
-<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:card" content="summary">
+<link rel="canonical" href="https://krish-saini.vercel.app/">
 <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;1,6..72,300&family=Instrument+Sans:wght@400;500&display=swap" rel="stylesheet">
+<link rel="preload" href="/assets/fonts/newsreader-latin-300-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/instrument-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/site.css">
-<script>document.documentElement.classList.replace('no-js','js')</script>
+<script src="/assets/js/boot.js"></script>
 </head>
 <body>
+<a class="skip" href="#about">Skip to content</a>
+
+<!-- boot sequence: shown once per visit, skipped for reduced motion -->
+<div class="boot" id="boot" aria-hidden="true">
+  <div class="boot-top"><span>Krish Saini</span><span>Portfolio · 2026</span></div>
+  <div class="boot-mid">
+    <p class="boot-s" id="bootS">Calibrating gravity</p>
+    <div class="boot-n"><span id="bootN">000</span><small>%</small></div>
+  </div>
+  <div class="boot-bar"><i id="bootBar"></i></div>
+  <div class="boot-bot"><span>28.4595° N · 77.0266° E</span><span id="bootT">T+00:00</span></div>
+</div>
+
 <div class="prog" id="prog"></div>
 <canvas id="sky" aria-hidden="true"></canvas>
 <canvas id="bh" aria-hidden="true"></canvas>
+<canvas id="objs" aria-hidden="true"></canvas>
 <div class="glow" id="glow"></div>
+<div class="vign" aria-hidden="true"></div>
 <div class="grain" aria-hidden="true"></div>
 <div class="cur" id="cur" aria-hidden="true"><span></span></div>
 
 <header class="nav" id="nav">
-<a class="brand" href="#home" aria-label="Krish Saini, home">Krish Saini</a>
-<button class="mb" id="mb" aria-expanded="false" aria-controls="menu">Menu</button>
-<nav aria-label="Primary"><ul id="menu">
-<li><a href="#home">Home</a></li><li><a href="#about">About</a></li><li><a href="#journey">Journey</a></li><li><a href="#interests">Interests</a></li><li><a href="#achievements">Achievements</a></li><li><a href="#projects">Projects</a></li><li><a href="#contact">Contact</a></li>
-</ul></nav>
+  <a class="brand" href="#home" aria-label="Krish Saini, home"><span class="brand-mk" aria-hidden="true"></span>Krish Saini</a>
+  <p class="nav-ch" aria-hidden="true"><b id="navN">00</b><span id="navT">Home</span></p>
+  <button class="mb" id="mb" aria-expanded="false" aria-controls="menu"><span class="mb-l">Menu</span><span class="mb-i" aria-hidden="true"><i></i><i></i></span></button>
 </header>
 
-<main>
-<section id="home" data-tint="rgba(130,157,189,.12)">
-<div class="hole-css" aria-hidden="true"><div class="disk"></div><div class="lens"></div></div>
-<div class="hero-in" id="heroIn">
-<p class="coord" aria-hidden="true"><span>28.4595° N</span><span>77.0266° E</span></p>
-<h1 class="split">Hello, I’m Krish.</h1>
-<p class="tag fx">CS &amp; AI Student &nbsp;|&nbsp; Builder &nbsp;|&nbsp; Curious Mind</p>
-<p class="sub fx">An explorer of technology, ideas, and everything in between.</p>
+<div class="menu" id="menu" aria-hidden="true">
+  <nav aria-label="Primary"><ol>
+    <li><a href="#home"><small>00</small>Home</a></li><li><a href="#about"><small>01</small>About</a></li><li><a href="#journey"><small>02</small>Journey</a></li><li><a href="#interests"><small>03</small>Interests</a></li><li><a href="#achievements"><small>04</small>Achievements</a></li><li><a href="#learning"><small>05</small>Learning</a></li><li><a href="#projects"><small>06</small>Projects</a></li><li><a href="#beyond"><small>07</small>Beyond</a></li><li><a href="#contact"><small>08</small>Contact</a></li>
+  </ol></nav>
+  <div class="menu-side"><p>Gurugram, Haryana, India</p><p class="clock"><span data-clock>--:--</span> IST</p><div class="menu-soc" id="menuSoc"></div></div>
 </div>
-<a class="scrollhint" href="#about"><span>SCROLL TO EXPLORE</span><i aria-hidden="true"></i></a>
+
+<aside class="hud" aria-hidden="true">
+  <ol id="hudDots"></ol>
+  <p class="hud-clock"><span data-clock>--:--</span> · GGN</p>
+</aside>
+
+<main>
+<!-- 00 · HOME -->
+<section id="home" data-ch="Home" data-tint="rgba(130,157,189,.12)">
+  <div class="hole-css" aria-hidden="true"><div class="disk"></div><div class="lens"></div></div>
+  <div class="hero-in" id="heroIn">
+    <p class="coord" aria-hidden="true"><span>28.4595° N</span><span>77.0266° E</span></p>
+    <h1 class="chars">Hello, I’m Krish.</h1>
+    <p class="tag fx">CS &amp; AI Student &nbsp;|&nbsp; Builder &nbsp;|&nbsp; Curious Mind</p>
+    <p class="sub fx">An explorer of technology, ideas, and everything in between.</p>
+  </div>
+  <div class="hero-meta" aria-hidden="true">
+    <p><small>Currently</small>First year, B.Tech CS &amp; AI</p>
+    <p><small>Based in</small>Gurugram, India</p>
+  </div>
+  <a class="scrollhint" href="#about"><span>SCROLL TO EXPLORE</span><i aria-hidden="true"></i></a>
 </section>
 
-<section id="about" data-tint="rgba(130,157,189,.10)"><div class="wrap">
-<p class="kicker fx"><b>01</b> About</p>
-<h2 class="split">Still figuring things out. And loving every bit of it.</h2>
-<div class="about">
-<div class="fx-group">
-<p class="fx">I’m Krish Saini, a first-year Computer Science and Artificial Intelligence student at Newton School of Technology, Rishihood University.</p>
-<p class="fx">Born in Rohtak and raised in Gurugram, Haryana, I’ve always been curious about how things work and what makes the world tick.</p>
-<p class="fx">From experimenting with robotics to exploring artificial intelligence, I enjoy understanding ideas and turning them into something tangible.</p>
-<p class="fx">I’m passionate about technology, engineering, sports, exploration, and creativity. I don’t have my entire journey figured out yet, and that’s exactly what makes it exciting. Every new experience teaches me something, every challenge pushes me further, and every idea opens another door to explore.</p>
-</div>
-<dl class="facts" id="facts">
-<div><dt>Name</dt><dd>Krish Saini</dd></div><div><dt>Age</dt><dd>18</dd></div><div><dt>Location</dt><dd>Gurugram, Haryana, India</dd></div><div><dt>University</dt><dd>Newton School of Technology – Rishihood University</dd></div><div><dt>Degree</dt><dd>B.Tech Computer Science &amp; Artificial Intelligence</dd></div><div><dt>Current year</dt><dd>First Year</dd></div>
-</dl></div>
-<blockquote class="quote" id="quote"><p>“I’m not here because I have figured everything out. I’m here because I want to discover how far curiosity can take me.”</p></blockquote>
+<!-- 01 · ABOUT -->
+<section id="about" data-ch="About" data-tint="rgba(130,157,189,.10)"><div class="wrap">
+  <header class="sh"><p class="kicker"><b>01</b><span data-scr>About</span></p>
+  <h2 class="split">Still figuring things out. And loving every bit of it.</h2></header>
+  <div class="about">
+    <div class="about-txt">
+      <p class="lede reveal">I’m Krish Saini, a first-year Computer Science and Artificial Intelligence student at Newton School of Technology, Rishihood University.</p>
+      <p class="fx">Born in Rohtak and raised in Gurugram, Haryana, I’ve always been curious about how things work and what makes the world tick.</p>
+      <p class="fx">From experimenting with robotics to exploring artificial intelligence, I enjoy understanding ideas and turning them into something tangible.</p>
+      <p class="fx">I’m passionate about technology, engineering, sports, exploration, and creativity. I don’t have my entire journey figured out yet, and that’s exactly what makes it exciting. Every new experience teaches me something, every challenge pushes me further, and every idea opens another door to explore.</p>
+    </div>
+    <div class="idcard tilt" id="idcard">
+      <div class="id-head"><span>Crew file</span><span>No. 001</span></div>
+      <dl class="facts" id="facts">
+        <div><dt>Name</dt><dd>Krish Saini</dd></div><div><dt>Age</dt><dd>18</dd></div><div><dt>Location</dt><dd>Gurugram, Haryana, India</dd></div><div><dt>University</dt><dd>Newton School of Technology – Rishihood University</dd></div><div><dt>Degree</dt><dd>B.Tech Computer Science &amp; Artificial Intelligence</dd></div><div><dt>Current year</dt><dd>First Year</dd></div>
+      </dl>
+      <div class="id-foot" aria-hidden="true"><span class="bars"></span><span>KS-2026-CSAI</span></div>
+    </div>
+  </div>
+  <blockquote class="quote" id="quote"><p>“I’m not here because I have figured everything out. I’m here because I want to discover how far curiosity can take me.”</p></blockquote>
 </div></section>
 
-<section id="journey" data-tint="rgba(214,169,107,.08)"><div class="wrap jr">
-<div class="stick">
-<p class="kicker fx"><b>02</b> Journey</p>
-<h2 class="split">Every journey starts somewhere.</h2>
-<p class="log fx" aria-hidden="true">Mission log · <span id="logYr">2023</span></p>
-</div>
-<div class="tl" id="tl"><span class="rail-line"></span><span class="fill" id="tlFill"><i></i></span>
-<article class="ms"><div class="yr">2023</div><h3>The beginning of building</h3>
-<p>Completed the Robotics Explorer course from Skyfi Labs, Levels 1, 2 and 3. One of my early introductions to robotics and engineering, and to the idea that I could build things myself.</p>
-</article>
-<article class="ms"><div class="yr">2024</div><h3>Exploring artificial intelligence</h3>
-<p>Completed an 8-week course in Artificial Intelligence and Data Science from IIT Madras during Class 11. I learned about:</p>
-<ul><li>How data is collected and represented</li><li>Data preparation and processing</li><li>How machine learning models are trained</li><li>How AI systems learn from data</li></ul>
-<p>It gave me an introduction to AI and made me far more curious about the field.</p>
-</article>
-<article class="ms"><div class="yr">2026</div><h3>A new chapter</h3>
-<p>Joined Newton School of Technology – Rishihood University, Sonipat, and started a B.Tech in Computer Science and Artificial Intelligence. Currently exploring programming, problem-solving, AI, engineering, and new possibilities in technology.</p></article>
-<article class="ms"><div class="yr">22 September 2026</div><h3>My first college hackathon</h3>
-<p>Took part in SCRATCHATHON-2026, a college-level Scratch hackathon organised by Newton School of Technology. It put my creativity, logic and problem-solving to the test, and was an important early milestone in college.</p>
-</article>
-<article class="ms"><div class="yr">31 October 2026</div><h3>Hacktoberfest Hack Day</h3>
-<p>Attended Hacktoberfest Hack Day Sonipat x Rishihood University in person, a 12-hour team hackathon held at my college. With my team I worked on an open-source decision intelligence and knowledge recovery problem using a local Llama 3.2 model. I handled research, finding a suitable model and putting together the presentation. It was also my first real step into open source.</p>
-<div class="certs"><button class="cert" data-img="hf" data-cap="Hacktoberfest Hack Day Sonipat x Rishihood University — Certificate of Attendance, 31 October 2026" style="width:150px"><img alt="Hacktoberfest 2026 certificate of attendance" loading="lazy" width="900" height="636"></button></div></article>
-<article class="ms"><div class="yr">2026 →</div><p class="open">Currently learning. Constantly experimenting. Always exploring.</p></article>
-</div></div></section>
+<!-- 02 · JOURNEY: a horizontal track on wide screens -->
+<section id="journey" data-ch="Journey" data-tint="rgba(214,169,107,.08)">
+  <div class="jr-pin" id="jrPin">
+    <div class="wrap jr-head">
+      <header class="sh"><p class="kicker"><b>02</b><span data-scr>Journey</span></p>
+      <h2 class="split">Every journey starts somewhere.</h2></header>
+      <p class="log" aria-hidden="true">Mission log · <span id="logYr">2023</span></p>
+    </div>
+    <p class="ghost-yr" id="ghostYr" aria-hidden="true">2023</p>
+    <div class="track-wrap">
+      <div class="route" aria-hidden="true"><span class="route-fill" id="routeFill"></span></div>
+      <div class="track" id="track">
+        <article class="ms"><div class="yr">2023</div><h3>The beginning of building</h3>
+          <p>Completed the Robotics Explorer course from Skyfi Labs, Levels 1, 2 and 3. One of my early introductions to robotics and engineering, and to the idea that I could build things myself.</p></article>
+        <article class="ms"><div class="yr">2024</div><h3>Exploring artificial intelligence</h3>
+          <p>Completed an 8-week course in Artificial Intelligence and Data Science from IIT Madras during Class 11. I learned about:</p>
+          <ul><li>How data is collected and represented</li><li>Data preparation and processing</li><li>How machine learning models are trained</li><li>How AI systems learn from data</li></ul>
+          <p>It gave me an introduction to AI and made me far more curious about the field.</p></article>
+        <article class="ms"><div class="yr">2026</div><h3>A new chapter</h3>
+          <p>Joined Newton School of Technology – Rishihood University, Sonipat, and started a B.Tech in Computer Science and Artificial Intelligence. Currently exploring programming, problem-solving, AI, engineering, and new possibilities in technology.</p></article>
+        <article class="ms"><div class="yr">22 September 2026</div><h3>My first college hackathon</h3>
+          <p>Took part in SCRATCHATHON-2026, a college-level Scratch hackathon organised by Newton School of Technology. It put my creativity, logic and problem-solving to the test, and was an important early milestone in college.</p></article>
+        <article class="ms"><div class="yr">31 October 2026</div><h3>Hacktoberfest Hack Day</h3>
+          <p>Attended Hacktoberfest Hack Day Sonipat x Rishihood University in person, a 12-hour team hackathon held at my college. With my team I worked on an open-source decision intelligence and knowledge recovery problem using a local Llama 3.2 model. I handled research, finding a suitable model and putting together the presentation. It was also my first real step into open source.</p>
+          <div class="certs"><button class="cert w150" data-img="hf" data-cap="Hacktoberfest Hack Day Sonipat x Rishihood University — Certificate of Attendance, 31 October 2026"><img alt="Hacktoberfest 2026 certificate of attendance" loading="lazy" width="900" height="636"></button></div></article>
+        <article class="ms ms-now"><div class="yr">2026 →</div><p class="open">Currently learning. Constantly experimenting. Always exploring.</p></article>
+      </div>
+    </div>
+  </div>
+</section>
 
-<section id="interests" data-tint="rgba(130,157,189,.12)"><div class="wrap">
-<p class="kicker fx"><b>03</b> Interests</p>
-<h2 class="split">Four interests. One curious mind.</h2>
-<div class="pns" id="pns">
-<button class="pn" data-k="0"><svg class="art draw" viewBox="0 0 300 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M30 60h240v440H30zM30 280h240"/><circle cx="150" cy="280" r="52"/><path d="M90 60v70h120V60M90 500v-70h120v70M120 60v26h60V60M120 500v-26h60v26"/><circle class="ball" cx="150" cy="280" r="4" fill="#D6A96B" stroke="none"/></svg><i>Passion</i><h3>Football</h3><span>Discipline, teamwork and the thrill of pushing boundaries.</span></button>
-<button class="pn" data-k="1"><svg class="art draw" viewBox="0 0 300 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g stroke-opacity=".5"><path d="M50 120L150 80 250 150M50 120L130 230 250 150M50 120L60 300 130 230M130 230L150 380 250 150M60 300L150 380 250 330M150 380L250 330 250 150M60 300L170 460 150 380"/></g><g fill="#EAE8E2" stroke="none"><circle class="nd" cx="50" cy="120" r="3"/><circle class="nd" cx="150" cy="80" r="3"/><circle class="nd" cx="250" cy="150" r="3"/><circle class="nd" cx="130" cy="230" r="3"/><circle class="nd" cx="60" cy="300" r="3"/><circle class="nd" cx="150" cy="380" r="3"/><circle class="nd" cx="250" cy="330" r="3"/><circle class="nd" cx="170" cy="460" r="3"/></g></svg><i>Intelligence</i><h3>Artificial Intelligence</h3><span>Understanding intelligence and helping build the future.</span></button>
-<button class="pn" data-k="2"><svg class="art draw" viewBox="0 0 300 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M110 80h80v70h-80zM150 80V50M140 50h20M125 105h12M163 105h12M100 170h100v140H100zM100 190H60v110M200 190h40v110M120 310v110M180 310v110M105 420h30M165 420h30"/><g class="gear"><circle cx="150" cy="240" r="26"/><circle cx="150" cy="240" r="9"/><path d="M150 206v10M150 264v10M116 240h10M174 240h10M126 216l7 7M167 257l7 7M174 216l-7 7M133 257l-7 7"/></g><path d="M20 500h60v-20h40M280 500h-70v-30h-30" stroke-opacity=".5"/></svg><i>Builder</i><h3>Robotics</h3><span>Turning imagination into something real.</span></button>
-<button class="pn" data-k="3"><svg class="art draw" viewBox="0 0 300 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><circle cx="150" cy="280" r="46" fill="#000"/><ellipse cx="150" cy="280" rx="120" ry="22" stroke="#D6A96B"/><ellipse cx="150" cy="280" rx="90" ry="14" stroke-opacity=".4"/><g class="orb"><circle cx="150" cy="280" r="190" stroke-dasharray="2 8"/><circle cx="150" cy="90" r="5" fill="#829DBD" stroke="none"/></g></svg><i>Explorer</i><h3>Interstellar &amp; Space</h3><span>Exploring the unknown and thinking beyond boundaries.</span></button>
-</div></div></section>
-
-<section id="achievements" data-tint="rgba(214,169,107,.07)"><div class="wrap">
-<p class="kicker fx"><b>04</b> Achievements</p>
-<h2 class="split">Small milestones. Big motivation.</h2>
-<div class="ach">
-<div class="row big fx"><div class="yr">2026</div><div><h3>Scratch Hackathon</h3><p class="meta">Position: 8th &nbsp;·&nbsp; 100 participating teams &nbsp;·&nbsp; Organiser: Newton School of Technology &nbsp;·&nbsp; College Scratch Hackathon (SCRATCHATHON-2026)</p>
-<div class="rank">
-<div class="badge"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 6h20v12a10 10 0 0 1-20 0zM14 10H6c0 8 3 11 8 12M34 10h8c0 8-3 11-8 12M24 28v8M16 42h16M18 36h12"/></svg><div><b id="cnt" aria-label="8th out of 100 teams">08 / 100</b><small>8th position among 100 teams<br>Scratch Hackathon — Newton School of Technology</small></div></div>
-<figure class="field" aria-label="100 teams, with 8th place highlighted"><div class="dots" id="dots"></div><figcaption><span class="me-dot"></span> 8th of 100 teams</figcaption></figure>
-</div></div><div class="certs"><button class="cert" data-img="sc" data-cap="SCRATCHATHON-2026 certificate" style="width:130px"><img alt="Scratchathon 2026 certificate" loading="lazy" width="936" height="662"></button></div></div>
-<div class="row fx"><div class="yr">2024</div><div><h3>Artificial Intelligence &amp; Data Science</h3><p class="meta">IIT Madras &nbsp;·&nbsp; 8-week certification course &nbsp;·&nbsp; Completed October 2024, during Class 11</p></div><div class="certs"><button class="cert" data-img="iit" data-cap="IIT Madras (CODE) — 8-week certification course in Data Science and AI, October 2024" style="width:130px"><img alt="IIT Madras Data Science and AI certificate" loading="lazy" width="1000" height="707"></button></div></div>
-<div class="row fx"><div class="yr">2023</div><div><h3>Robotics Explorer, Levels 1–3</h3><p class="meta">Skyfi Labs &nbsp;·&nbsp; Online project-based course &nbsp;·&nbsp; Completed 31 March 2023</p></div><div class="certs"><button class="cert" data-img="c1" data-cap="Skyfi Labs — Robotics Explorer, Level 1"><img alt="Level 1 certificate" loading="lazy" width="579" height="819"></button><button class="cert" data-img="c2" data-cap="Skyfi Labs — Robotics Explorer, Level 2"><img alt="Level 2 certificate" loading="lazy" width="579" height="819"></button><button class="cert" data-img="c3" data-cap="Skyfi Labs — Robotics Explorer, Level 3"><img alt="Level 3 certificate" loading="lazy" width="579" height="819"></button></div></div>
-</div></div></section>
-
-<section id="learning" data-tint="rgba(130,157,189,.10)"><div class="wrap">
-<p class="kicker fx"><b>05</b> Learning</p>
-<h2 class="split">Learning is a continuous process.</h2>
-<p class="fx" style="margin-top:1.5rem">I’m studying Computer Science and AI. Each area below grows as I do. I’ll add real skills here as I earn them.</p>
-<div class="lrn" id="lrn"></div></div></section>
-
-<section id="projects" data-tint="rgba(214,169,107,.07)">
-<div class="pj-pin" id="pjPin">
-<div class="wrap">
-<p class="kicker fx"><b>06</b> Projects</p>
-<h2 class="split">Ideas deserve to become something real.</h2></div>
-<div class="rail" id="rail" tabindex="0" aria-label="Projects"></div>
+<!-- 03 · INTERESTS -->
+<section id="interests" data-ch="Interests" data-tint="rgba(130,157,189,.12)"><div class="wrap">
+  <header class="sh"><p class="kicker"><b>03</b><span data-scr>Interests</span></p>
+  <h2 class="split">Four interests. One curious mind.</h2></header>
+  <div class="pns" id="pns">
+    <button class="pn" data-k="0"><span class="pn-n">01</span><svg class="art draw" viewBox="0 0 300 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M30 60h240v440H30zM30 280h240"/><circle cx="150" cy="280" r="52"/><path d="M90 60v70h120V60M90 500v-70h120v70M120 60v26h60V60M120 500v-26h60v26"/><circle class="ball" cx="150" cy="280" r="4" fill="#D6A96B" stroke="none"/></svg><i>Passion</i><h3>Football</h3><span>Discipline, teamwork and the thrill of pushing boundaries.</span></button>
+    <button class="pn" data-k="1"><span class="pn-n">02</span><svg class="art draw" viewBox="0 0 300 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g stroke-opacity=".5"><path d="M50 120L150 80 250 150M50 120L130 230 250 150M50 120L60 300 130 230M130 230L150 380 250 150M60 300L150 380 250 330M150 380L250 330 250 150M60 300L170 460 150 380"/></g><g fill="#EAE8E2" stroke="none"><circle class="nd" cx="50" cy="120" r="3"/><circle class="nd" cx="150" cy="80" r="3"/><circle class="nd" cx="250" cy="150" r="3"/><circle class="nd" cx="130" cy="230" r="3"/><circle class="nd" cx="60" cy="300" r="3"/><circle class="nd" cx="150" cy="380" r="3"/><circle class="nd" cx="250" cy="330" r="3"/><circle class="nd" cx="170" cy="460" r="3"/></g></svg><i>Intelligence</i><h3>Artificial Intelligence</h3><span>Understanding intelligence and helping build the future.</span></button>
+    <button class="pn" data-k="2"><span class="pn-n">03</span><svg class="art draw" viewBox="0 0 300 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M110 80h80v70h-80zM150 80V50M140 50h20M125 105h12M163 105h12M100 170h100v140H100zM100 190H60v110M200 190h40v110M120 310v110M180 310v110M105 420h30M165 420h30"/><g class="gear"><circle cx="150" cy="240" r="26"/><circle cx="150" cy="240" r="9"/><path d="M150 206v10M150 264v10M116 240h10M174 240h10M126 216l7 7M167 257l7 7M174 216l-7 7M133 257l-7 7"/></g><path d="M20 500h60v-20h40M280 500h-70v-30h-30" stroke-opacity=".5"/></svg><i>Builder</i><h3>Robotics</h3><span>Turning imagination into something real.</span></button>
+    <button class="pn" data-k="3"><span class="pn-n">04</span><svg class="art draw" viewBox="0 0 300 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><circle cx="150" cy="280" r="46" fill="#000"/><ellipse cx="150" cy="280" rx="120" ry="22" stroke="#D6A96B"/><ellipse cx="150" cy="280" rx="90" ry="14" stroke-opacity=".4"/><g class="orb"><circle cx="150" cy="280" r="190" stroke-dasharray="2 8"/><circle cx="150" cy="90" r="5" fill="#829DBD" stroke="none"/></g></svg><i>Explorer</i><h3>Interstellar &amp; Space</h3><span>Exploring the unknown and thinking beyond boundaries.</span></button>
+  </div>
 </div></section>
 
-<section id="beyond" data-tint="rgba(130,157,189,.10)"><div class="wrap">
-<p class="kicker fx"><b>07</b> Beyond</p>
-<h2 class="split">There’s more to life than code.</h2>
-<div class="gal" id="gal"></div></div></section>
+<!-- 04 · ACHIEVEMENTS -->
+<section id="achievements" data-ch="Achievements" data-tint="rgba(214,169,107,.07)"><div class="wrap">
+  <header class="sh"><p class="kicker"><b>04</b><span data-scr>Achievements</span></p>
+  <h2 class="split">Small milestones. Big motivation.</h2></header>
+  <div class="ach">
+    <div class="row big fx"><div class="yr">2026</div><div><h3>Scratch Hackathon</h3><p class="meta">Position: 8th &nbsp;·&nbsp; 100 participating teams &nbsp;·&nbsp; Organiser: Newton School of Technology &nbsp;·&nbsp; College Scratch Hackathon (SCRATCHATHON-2026)</p>
+      <div class="rank">
+        <div class="badge"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 6h20v12a10 10 0 0 1-20 0zM14 10H6c0 8 3 11 8 12M34 10h8c0 8-3 11-8 12M24 28v8M16 42h16M18 36h12"/></svg><div><b id="cnt" aria-label="8th out of 100 teams">08 / 100</b><small>8th position among 100 teams<br>Scratch Hackathon — Newton School of Technology</small></div></div>
+        <figure class="field" aria-label="100 teams, with 8th place highlighted"><div class="dots" id="dots"></div><figcaption><span class="me-dot"></span> 8th of 100 teams</figcaption></figure>
+      </div></div><div class="certs"><button class="cert w130" data-img="sc" data-cap="SCRATCHATHON-2026 certificate"><img alt="Scratchathon 2026 certificate" loading="lazy" width="936" height="662"></button></div></div>
+    <div class="row fx"><div class="yr">2024</div><div><h3>Artificial Intelligence &amp; Data Science</h3><p class="meta">IIT Madras &nbsp;·&nbsp; 8-week certification course &nbsp;·&nbsp; Completed October 2024, during Class 11</p></div><div class="certs"><button class="cert w130" data-img="iit" data-cap="IIT Madras (CODE) — 8-week certification course in Data Science and AI, October 2024"><img alt="IIT Madras Data Science and AI certificate" loading="lazy" width="1000" height="707"></button></div></div>
+    <div class="row fx"><div class="yr">2023</div><div><h3>Robotics Explorer, Levels 1–3</h3><p class="meta">Skyfi Labs &nbsp;·&nbsp; Online project-based course &nbsp;·&nbsp; Completed 31 March 2023</p></div><div class="certs"><button class="cert" data-img="c1" data-cap="Skyfi Labs — Robotics Explorer, Level 1"><img alt="Level 1 certificate" loading="lazy" width="579" height="819"></button><button class="cert" data-img="c2" data-cap="Skyfi Labs — Robotics Explorer, Level 2"><img alt="Level 2 certificate" loading="lazy" width="579" height="819"></button><button class="cert" data-img="c3" data-cap="Skyfi Labs — Robotics Explorer, Level 3"><img alt="Level 3 certificate" loading="lazy" width="579" height="819"></button></div></div>
+  </div>
+</div></section>
 
-<section id="contact" data-tint="rgba(214,169,107,.10)"><div class="wrap">
-<h2 class="split">The story is still unfolding.</h2>
-<p class="fx">I’m just getting started.</p>
-<p class="fx">There are things I haven’t built, places I haven’t explored, ideas I haven’t discovered, and versions of myself I haven’t met yet. And honestly, that’s the exciting part.</p>
-<p class="sig fx">See you somewhere in the universe.</p>
-<p class="fx" style="color:var(--mute)">— Krish Saini</p>
-<nav class="soc fx" id="soc" aria-label="Contact links"></nav>
+<!-- 05 · LEARNING -->
+<section id="learning" data-ch="Learning" data-tint="rgba(130,157,189,.10)"><div class="wrap">
+  <header class="sh"><p class="kicker"><b>05</b><span data-scr>Learning</span></p>
+  <h2 class="split">Learning is a continuous process.</h2></header>
+  <p class="fx lrn-intro">I’m studying Computer Science and AI. Each area below grows as I do. I’ll add real skills here as I earn them.</p>
+  <div class="lrn" id="lrn"></div>
+</div></section>
+
+<!-- 06 · PROJECTS: cards stack as you scroll -->
+<section id="projects" data-ch="Projects" data-tint="rgba(214,169,107,.07)"><div class="wrap">
+  <header class="sh"><p class="kicker"><b>06</b><span data-scr>Projects</span></p>
+  <h2 class="split">Ideas deserve to become something real.</h2></header>
+  <div class="stack" id="stack" aria-label="Projects"></div>
+</div></section>
+
+<!-- 07 · BEYOND -->
+<section id="beyond" data-ch="Beyond" data-tint="rgba(130,157,189,.10)">
+  <div class="wrap"><header class="sh"><p class="kicker"><b>07</b><span data-scr>Beyond</span></p>
+  <h2 class="split">There’s more to life than code.</h2></header></div>
+  <div class="mq" aria-hidden="true"><div class="mq-t" id="mq"></div></div>
+  <div class="wrap"><div class="gal" id="gal"></div></div>
+</section>
+
+<!-- 08 · CONTACT -->
+<section id="contact" data-ch="Contact" data-tint="rgba(214,169,107,.10)"><div class="wrap">
+  <p class="kicker kicker-c"><b>08</b><span data-scr>Contact</span></p>
+  <h2 class="split">The story is still unfolding.</h2>
+  <p class="fx">I’m just getting started.</p>
+  <p class="fx">There are things I haven’t built, places I haven’t explored, ideas I haven’t discovered, and versions of myself I haven’t met yet. And honestly, that’s the exciting part.</p>
+  <p class="sig fx">See you somewhere in the universe.</p>
+  <p class="fx">— Krish Saini</p>
+  <nav class="soc fx" id="soc" aria-label="Contact links"></nav>
 </div></section>
 </main>
-<footer>© 2026 Krish Saini</footer>
+<footer class="foot"><span>© 2026 Krish Saini</span><a href="#home" class="totop">Back to the top ↑</a><span><span data-clock>--:--</span> in Gurugram</span></footer>
 <dialog id="dlg"><button class="x" id="x">Close</button><div id="dc"></div></dialog>
 <div class="toast" id="toast" role="status"></div>
 
 <script src="/assets/js/content.js"></script>
 <script src="/assets/vendor/gsap.min.js" defer></script>
 <script src="/assets/vendor/ScrollTrigger.min.js" defer></script>
+<script src="/assets/vendor/ScrambleTextPlugin.min.js" defer></script>
 <script src="/assets/vendor/lenis.min.js" defer></script>
 <script type="module" src="/assets/js/main.js"></script>
 </body>
