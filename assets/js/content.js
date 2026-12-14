@@ -1,7 +1,7 @@
 /* ===== EDIT ME: contact links, projects, skills, gallery photos =====
    Everything the page lists comes from here. Edit, save, push: the site updates. */
 window.SITE = {
-  LINKS: { Email: '', LinkedIn: 'https://www.linkedin.com/in/krish-saini-297224317/', GitHub: 'https://github.com/techy-krish08saini', Instagram: '' }, // e.g. Email:'mailto:you@example.com'
+  LINKS: { Email: '', LinkedIn: 'https://www.linkedin.com/in/krish-saini-297224317/', GitHub: 'https://github.com/techy-krish08saini' }, // e.g. Email:'mailto:you@example.com'
   // {title, desc, tech:['..'], status:'In progress', github:'url', demo:'url', image:'url'}
   PROJECTS: [
     { title: 'Bhautiki', desc: 'Interactive physics for CBSE Class 11 and 12. All 28 NCERT chapters, each taught through a 3D scene and a lab computed from the real formulas, opened by a ray-traced black hole.', tech: ['Next.js', 'Three.js', 'GLSL', 'TypeScript'], status: 'Live', github: 'https://github.com/techy-krish08saini/bhautiki', demo: 'https://bhautiki.vercel.app', image: '/assets/img/bhautiki.jpg' },
