@@ -390,3 +390,8 @@ dialog .x{position:absolute;top:1rem;right:1rem;background:0;border:1px solid #f
 .lost p{margin:0 auto 1rem}
 .lost .back{display:inline-block;margin-top:1.5rem;border:1px solid #ffffff30;border-radius:99px;padding:.7rem 1.3rem;text-decoration:none;color:var(--ink)}
 .lost .back:hover{background:var(--amb);color:var(--bg);border-color:var(--amb)}
+
+/* music on/off, shown once the opening countdown (and its own sound button) is gone */
+.music-btn{position:fixed;left:clamp(.8rem,2vw,1.6rem);bottom:clamp(.8rem,2vw,1.6rem);z-index:120;background:#080A1299;border:1px solid #ffffff26;color:var(--mute);padding:.55rem 1rem;border-radius:99px;font:inherit;font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:color .3s,border-color .3s}
+.music-btn:hover{color:var(--ink);border-color:#ffffff55}
+

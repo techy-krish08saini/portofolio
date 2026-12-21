@@ -2,3 +2,6 @@
 .DS_Store
 .vercel
 node_modules/
+
+# the untrimmed source track stays out of the repo; only the cut clip in assets/audio is published
+src/audio/

@@ -36,6 +36,28 @@ function createSound() {
   const d = noise.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
 
+  /* The score: a clip of the theme cut so its quiet build-up swells through the countdown and the flight, and the main
+     tune enters at ENTER seconds, the moment the black hole ignites (TOTAL + the flight). It has its own limiter, so it
+     can sit above the synthesised effects without clipping. If it is slow to load, it joins late but still lands on time. */
+  const MUSIC = "/assets/audio/theme.mp3?v=1", ENTER = 12.6, LEVEL = 1.6;
+  const mg = ac.createGain(), mlim = ac.createDynamicsCompressor();
+  mg.gain.value = LEVEL;
+  Object.assign(mlim.threshold, { value: -3 }); mlim.knee.value = 0; mlim.ratio.value = 20; mlim.attack.value = 0.002; mlim.release.value = 0.12;
+  mg.connect(mlim).connect(ac.destination);
+  let songBuf = null, songLoad = null, song = null, asked = -1, jump = false, closeLater = false, sfx = 0.7;
+  const playSong = (offset, fade) => {
+    const src = ac.createBufferSource(), g = ac.createGain(), now = ac.currentTime;
+    src.buffer = songBuf;
+    g.gain.setValueAtTime(fade > 0 ? 0.0001 : 1, now);
+    if (fade > 0) g.gain.exponentialRampToValueAtTime(1, now + fade);
+    src.connect(g).connect(mg);
+    const me = { src, g };
+    src.onended = () => { if (song === me) song = null; if (!song) { api.onSongEnd?.(); if (closeLater) ac.close().catch(() => {}); } };
+    src.start(0, Math.min(Math.max(0, offset), songBuf.duration - 0.1));
+    return me;
+  };
+  const beginSong = () => { const late = ac.currentTime - asked; song = jump ? playSong(ENTER - 0.25, 0.5) : playSong(late, late > 0.3 ? 0.5 : 0); };
+
   let rumble = null, lastTick = 0;
   const env = (peak, at, len, attack) => {
     const g = ac.createGain();
@@ -93,7 +115,24 @@ function createSound() {
     } else g.connect(out);
   };
 
-  return {
+  const api = {
+    /** Start fetching the score (call early: it is about 2 MB) */
+    loadSong() {
+      return (songLoad ||= fetch(MUSIC).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject())).then((b) => ac.decodeAudioData(b))
+        .then((b) => { songBuf = b; if (asked >= 0 && !song) beginSong(); }).catch(() => {}));
+    },
+    /** The countdown has begun: the build-up starts now (or as soon as the file is ready) */
+    startSong() { if (asked >= 0) return; asked = ac.currentTime; sfx = 0.5; out.gain.setTargetAtTime(sfx, ac.currentTime, 0.2); if (songBuf) beginSong(); },
+    /** The visitor skipped: cut straight to the main tune */
+    skipSong() {
+      if (asked < 0) return;
+      if (!songBuf) { jump = true; return; }   // still loading: it will start on the main tune
+      const old = song;
+      if (old) { old.g.gain.setTargetAtTime(0.0001, ac.currentTime, 0.08); old.src.stop(ac.currentTime + 0.4); }
+      song = playSong(ENTER - 0.25, 0.5);
+    },
+    hasSong() { return asked >= 0 && (!!songBuf || !!song); },
+    onSongEnd: null,
     /** True once the browser lets the page make sound */
     async unlock(wait) {
       await Promise.race([ac.resume().catch(() => {}), new Promise((r) => setTimeout(r, wait))]);
@@ -140,9 +179,13 @@ function createSound() {
       rumble.s.stop(ac.currentTime + time * 6);
       rumble = null;
     },
-    mute(on) { out.gain.setTargetAtTime(on ? 0 : 0.7, ac.currentTime, 0.03); },
-    close(after) { setTimeout(() => ac.close().catch(() => {}), after); },
+    mute(on) { out.gain.setTargetAtTime(on ? 0 : sfx, ac.currentTime, 0.03); mg.gain.setTargetAtTime(on ? 0 : LEVEL, ac.currentTime, on ? 0.03 : 0.4); },
+    close(after) {
+      if (song || (asked >= 0 && !songBuf)) { closeLater = true; return; }   // let the score play out first
+      setTimeout(() => ac.close().catch(() => {}), after);
+    },
   };
+  return api;
 }
 
 /**
@@ -170,7 +213,7 @@ export async function launch({ gsap, boot, target, onTune, onBirth }) {
     onTune(false);
     const at = onBirth(skipped);
     if (!skipped) sound?.birth(at);
-    const gone = () => { boot.remove(); behind.forEach((el) => (el.inert = false)); };
+    const gone = () => { boot.remove(); behind.forEach((el) => (el.inert = false)); musicButton(); };
     const rest = [q(".boot-top"), q(".boot-l"), q(".boot-bar"), q(".boot-bot")];
     boot.style.pointerEvents = "none";
     if (skipped) { gsap.to(boot, { opacity: 0, duration: 0.35, ease: "power1.out", onComplete: gone }); return; }
@@ -190,7 +233,7 @@ export async function launch({ gsap, boot, target, onTune, onBirth }) {
     // the pass shakes the clock on its way by
     if (wait > 0.5) tl.to(mid, { keyframes: { x: [0, 5, -6, 5, -4, 2, 0], y: [0, -4, 4, -3, 2, -1, 0] }, duration: 0.6, ease: "none" }, wait * 0.42);
   };
-  const leave = () => { sound?.fade(0.1); sound?.close(900); finish(true); };
+  const leave = () => { sound?.skipSong(); sound?.fade(0.1); sound?.close(900); finish(true); };
   const onKey = (e) => { if (e.key === "Escape") leave(); };
   addEventListener("keydown", onKey);
   skip.onclick = leave;
@@ -201,11 +244,24 @@ export async function launch({ gsap, boot, target, onTune, onBirth }) {
     snd.setAttribute("aria-pressed", String(!muted));
   };
 
+  // once the countdown overlay (and its sound button) is gone, a small button keeps the music controllable
+  const musicButton = () => {
+    if (!sound?.hasSong()) return;
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "music-btn";
+    const label = () => { b.textContent = muted ? "Music off" : "Music on"; b.setAttribute("aria-pressed", String(!muted)); };
+    label();
+    b.onclick = () => { muted = !muted; sound.mute(muted); label(); };
+    sound.onSongEnd = () => b.remove();
+    document.body.append(b);
+  };
+
   const start = (withSound) => {
     if (clock || ended) return;
     boot.classList.add("running");
     if (!withSound) { sound?.close(0); sound = null; snd.hidden = true; }
     sound?.engines();
+    if (withSound) { sound?.loadSong(); sound?.startSong(); }
     onTune(true);
     let tuning = true;
     const t = { v: 0 }, mid = q(".boot-mid");
@@ -240,6 +296,7 @@ export async function launch({ gsap, boot, target, onTune, onBirth }) {
   if (await sound.unlock(300)) return start(true);
   if (ended) return;
   boot.classList.add("hold");
+  sound.loadSong();
   status.textContent = "Ready for launch";
   go.onclick = async () => { const ok = await sound.unlock(600); boot.classList.remove("hold"); start(ok); };
   quiet.onclick = () => { boot.classList.remove("hold"); start(false); };
