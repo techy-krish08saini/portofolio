@@ -7,11 +7,14 @@ import {
   Scene, PerspectiveCamera, Group, Mesh, LineSegments, BufferGeometry, Float32BufferAttribute, EdgesGeometry,
   BoxGeometry, ConeGeometry, CylinderGeometry, ExtrudeGeometry, Shape, MeshStandardMaterial, MeshBasicMaterial, LineBasicMaterial,
   HemisphereLight, DirectionalLight, PointLight, AdditiveBlending, DoubleSide, CatmullRomCurve3, Vector3, Matrix4, MathUtils,
+  CubeTextureLoader, PMREMGenerator, SRGBColorSpace,
 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
-/** The hull modelled in Blender (src/blender/build_ship.py). Until it arrives, the ship built below in code is flown. */
-const MODEL = "/assets/models/ship.glb?v=1";
+/** The hull modelled and textured in Blender (src/blender/build_ship.py). Until it arrives, the ship built below in code is flown. */
+const MODEL = "/assets/models/ship.gltf?v=2";
+/** A Blender-rendered night sky: what the ship's metal reflects. */
+const SKY = ["px", "nx", "py", "ny", "pz", "nz"].map((f) => `/assets/img/sky/${f}.jpg?v=1`);
 
 const paint = (color, roughness = 0.5, metalness = 0.05) => new MeshStandardMaterial({ color, roughness, metalness, flatShading: true, side: DoubleSide });
 const M = {
@@ -157,8 +160,15 @@ export function createFlight(renderer, { aimY = 0.4 } = {}) {
   const heart = new PointLight("#D6A96B", 0, 0, 1.2); scene.add(heart);
 
   // swap in the Blender hull once it has loaded; on any failure the code-built one stays
-  fetch(MODEL).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject())).then((buf) => new GLTFLoader().parseAsync(buf, ""))
+  new GLTFLoader().loadAsync(MODEL)
     .then((gltf) => { ship.remove(body); ship.add(gltf.scene); renderer.compile(scene, cam); }).catch(() => {});
+  new CubeTextureLoader().loadAsync(SKY).then((cube) => {
+    cube.colorSpace = SRGBColorSpace;
+    const pm = new PMREMGenerator(renderer);
+    scene.environment = pm.fromCubemap(cube).texture;
+    scene.environmentIntensity = 2.2;
+    pm.dispose(); cube.dispose();
+  }).catch(() => {});
 
   let curve;
   const measure = () => {

@@ -1,5 +1,5 @@
 """
-Builds the portfolio spaceship in Blender and exports ../../assets/models/ship.glb.
+Builds the portfolio spaceship in Blender and exports ../../assets/models/ship.gltf.
 
 Run:  /Applications/Blender.app/Contents/MacOS/Blender -b -P build_ship.py
 Optional preview render:  ... -P build_ship.py -- --render /path/preview.png
@@ -13,7 +13,7 @@ import bpy, bmesh, math, os, sys
 from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.normpath(os.path.join(HERE, "..", "..", "assets", "models", "ship.glb"))
+OUT = os.path.normpath(os.path.join(HERE, "..", "..", "assets", "models", "ship.gltf"))
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 RENDER = argv[argv.index("--render") + 1] if "--render" in argv else None
 
@@ -22,26 +22,145 @@ col = bpy.context.scene.collection
 
 
 # ---------------------------------------------------------------- materials
-def mat(name, hex_, rough=0.5, metal=0.05):
+# Every paint is a procedural Cycles material (panel lines, chipped edges, grime, crevice dirt). They are baked
+# into one texture set at the end, so the web page only ever sees a single PBR material.
+def lin(hex_):
     h = hex_.lstrip("#")
     rgb = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
-    lin = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
+    return [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
+
+
+META = {}
+
+
+def weathered(name, hex_, rough, metal, panels=True, wear=True, dirt=0.3, bare=(0.46, 0.47, 0.50)):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
-    b = m.node_tree.nodes["Principled BSDF"]
-    b.inputs["Base Color"].default_value = (*lin, 1)
-    b.inputs["Roughness"].default_value = rough
-    b.inputs["Metallic"].default_value = metal
+    nt = m.node_tree
+    nt.nodes.clear()
+    new = nt.nodes.new
+    link = nt.links.new
+
+    def nd(kind, **kw):
+        n = new(kind)
+        for k, v in kw.items():
+            setattr(n, k, v)
+        return n
+
+    def mth(op, a=None, b=None, c=None, clamp=False):
+        n = nd("ShaderNodeMath", operation=op, use_clamp=clamp)
+        for i, v in enumerate((a, b, c)):
+            if v is None:
+                continue
+            if isinstance(v, (int, float)):
+                n.inputs[i].default_value = v
+            else:
+                link(v, n.inputs[i])
+        return n.outputs[0]
+
+    def rng(v, lo, hi, clamp=True):
+        n = nd("ShaderNodeMapRange", clamp=clamp)
+        link(v, n.inputs[0])
+        n.inputs[1].default_value, n.inputs[2].default_value = lo, hi
+        return n.outputs[0]
+
+    def mixc(a, b, t):
+        n = nd("ShaderNodeMix", data_type="RGBA")
+        link(t, n.inputs[0])
+        for i, v in ((6, a), (7, b)):
+            if isinstance(v, (tuple, list)):
+                n.inputs[i].default_value = v
+            else:
+                link(v, n.inputs[i])
+        return n.outputs[2]
+
+    obj = nd("ShaderNodeTexCoord").outputs["Object"]
+
+    def noise(scale, detail=6.0, rough_=0.55, stretch=(1, 1, 1), seed=0.0):
+        mp = nd("ShaderNodeMapping")
+        link(obj, mp.inputs[0])
+        mp.inputs["Scale"].default_value = [scale * k for k in stretch]
+        mp.inputs["Location"].default_value = (seed, seed * 0.7, seed * 1.3)
+        n = nd("ShaderNodeTexNoise", noise_dimensions="3D", normalize=True)
+        link(mp.outputs[0], n.inputs[0])
+        n.inputs["Detail"].default_value, n.inputs["Roughness"].default_value = detail, rough_
+        return n.outputs["Fac"]
+
+    sep = nd("ShaderNodeSeparateXYZ")
+    link(obj, sep.inputs[0])
+
+    # panel seams: thin lines on a loose grid in each axis, only in some regions
+    if panels:
+        masks = []
+        for ax, sc_, off in ((0, 3.3, 0.13), (1, 1.7, 0.31), (2, 5.2, 0.0)):
+            v = mth("ADD", mth("MULTIPLY", sep.outputs[ax], sc_), off)
+            d = mth("ABSOLUTE", mth("SUBTRACT", mth("FRACT", v), 0.5))
+            masks.append(rng(d, 0.4925, 0.5))
+        lines = mth("MAXIMUM", mth("MAXIMUM", masks[0], masks[1]), masks[2])
+        region = rng(noise(2.2, 2.0, 0.5, seed=3.1), 0.38, 0.55)
+        lines = mth("MULTIPLY", lines, region)
+        # a few rivet-like dashes: break the lines up
+        lines = mth("MULTIPLY", lines, rng(noise(38.0, 2.0, 0.5, seed=5.0), 0.2, 0.45))
+    else:
+        lines = 0.0
+    if isinstance(lines, float):
+        lines = mth("MULTIPLY", sep.outputs[0], 0.0)
+
+    # edge wear: the bevel normal departs from the surface normal along edges; chips come from noise
+    if wear:
+        bev = nd("ShaderNodeBevel", samples=10)
+        bev.inputs["Radius"].default_value = 0.014
+        geo = nd("ShaderNodeNewGeometry")
+        dp = nd("ShaderNodeVectorMath", operation="DOT_PRODUCT")
+        link(bev.outputs["Normal"], dp.inputs[0])
+        link(geo.outputs["Normal"], dp.inputs[1])
+        edge = rng(mth("SUBTRACT", 1.0, dp.outputs["Value"]), 0.004, 0.09)
+        chips = rng(noise(42.0, 7.0, 0.6, seed=8.0), 0.36, 0.55)
+        wearm = mth("MULTIPLY", edge, chips)
+    else:
+        wearm = mth("MULTIPLY", sep.outputs[0], 0.0)
+
+    # crevice dirt and streaks along the flight direction (Y)
+    ao = nd("ShaderNodeAmbientOcclusion", samples=8, inside=False)
+    ao.inputs["Distance"].default_value = 0.12
+    crev = mth("SUBTRACT", 1.0, ao.outputs["AO"])
+    streak = rng(noise(5.0, 6.0, 0.55, stretch=(3.0, 0.35, 3.0), seed=2.0), 0.42, 0.78)
+    soil = mth("MAXIMUM", mth("MULTIPLY", streak, dirt), mth("MULTIPLY", crev, dirt * 1.8), clamp=True)
+
+    base = lin(hex_)
+    tone = noise(1.4, 3.0, 0.5, seed=9.0)
+    bc = mixc((*base, 1), (base[0] * 0.9, base[1] * 0.92, base[2] * 0.97, 1), tone)    # faint colour drift across panels
+    bc = mixc(bc, (base[0] * 0.34, base[1] * 0.34, base[2] * 0.34, 1), mth("MAXIMUM", soil, mth("MULTIPLY", lines, 0.9), clamp=True))
+    bc = mixc(bc, (*[c ** 2.2 * 0 + c for c in lin("#8A8D93")], 1), wearm)               # bare metal showing through
+    rough_v = mth("ADD", rough, mth("MULTIPLY", mth("SUBTRACT", noise(9.0, 4.0, 0.5, seed=4.0), 0.5), 0.22))
+    rough_v = mth("ADD", rough_v, mth("MULTIPLY", soil, 0.25))
+    rough_v = mth("ADD", rough_v, mth("MULTIPLY", lines, 0.2))
+    rough_v = mth("MAXIMUM", mth("SUBTRACT", rough_v, mth("MULTIPLY", wearm, 0.3)), 0.06, clamp=True)
+    metal_v = mth("ADD", metal, mth("MULTIPLY", wearm, 0.85 - metal))
+
+    # grooves in the panel lines, fine pitting everywhere
+    bump = nd("ShaderNodeBump")
+    bump.inputs["Strength"].default_value, bump.inputs["Distance"].default_value = 0.9, 0.004
+    link(mth("SUBTRACT", mth("MULTIPLY", noise(120.0, 2.0, 0.5, seed=1.0), 0.15), lines), bump.inputs["Height"])
+
+    pb = nd("ShaderNodeBsdfPrincipled")
+    link(bc, pb.inputs["Base Color"])
+    link(rough_v, pb.inputs["Roughness"])
+    link(metal_v, pb.inputs["Metallic"])
+    link(bump.outputs["Normal"], pb.inputs["Normal"])
+    out = nd("ShaderNodeOutputMaterial")
+    link(pb.outputs[0], out.inputs[0])
+    META[name] = {"mat": m, "metal": metal_v, "out": out, "pb": pb}
     return m
 
 
 M = {
-    "white": mat("hull_white", "#F1EFE9", 0.45),
-    "shade": mat("hull_shade", "#D3D3D1", 0.5),
-    "black": mat("trim_black", "#15171C", 0.55),
-    "red": mat("accent_red", "#D3201B", 0.35),
-    "grey": mat("metal_grey", "#71777F", 0.45, 0.35),
-    "glass": mat("cockpit_glass", "#0B1220", 0.1, 0.6),
+    "white": weathered("hull_white", "#F1EFE9", 0.42, 0.04, dirt=0.30),
+    "shade": weathered("hull_shade", "#D3D3D1", 0.5, 0.05, dirt=0.30),
+    "black": weathered("trim_black", "#15171C", 0.5, 0.10, dirt=0.2),
+    "red": weathered("accent_red", "#D3201B", 0.32, 0.05, dirt=0.22),
+    "grey": weathered("metal_grey", "#71777F", 0.42, 0.5, dirt=0.25, bare=(0.6, 0.6, 0.62)),
+    "glass": weathered("cockpit_glass", "#0B1220", 0.08, 0.65, panels=False, wear=False, dirt=0.05),
 }
 
 
@@ -186,6 +305,17 @@ def ridge(z, w, y0, y1):
 
 parts.append(loft("ridge", [ridge(-0.72, 0.05, 0.4, 0.43), ridge(0.3, 0.26, 0.48, 0.64), ridge(1.6, 0.13, 0.4, 0.6)], M["white"], 0.012))
 
+# ---------------------------------------------------------------- extra detail
+# antenna on the spine, RCS thruster nubs round the nose, a ventral keel, nose sensor ring
+parts.append(box("antenna", 0.014, 0.3, 0.014, 0.0, 0.76, 1.05, M["grey"], rx=-0.5, bevel=0.002))
+parts.append(box("antenna_tip", 0.03, 0.03, 0.03, 0.0, 0.89, 1.12, M["red"], bevel=0.006))
+for s in (-1, 1):
+    parts.append(box(f"rcs_nose{s}", 0.06, 0.05, 0.11, s * 0.21, 0.02, -2.0, M["grey"], ry=s * 0.12, bevel=0.01))
+    parts.append(box(f"rcs_mid{s}", 0.07, 0.05, 0.12, s * 0.5, 0.04, -0.7, M["grey"], bevel=0.01))
+    parts.append(box(f"rcs_tail{s}", 0.08, 0.06, 0.14, s * 0.7, 0.04, 1.45, M["grey"], bevel=0.01))
+parts.append(box("keel", 0.18, 0.1, 2.6, 0.0, -0.2, 0.1, M["black"], bevel=0.02))
+parts.append(box("keel_fin", 0.025, 0.14, 0.9, 0.0, -0.3, 0.9, M["grey"], bevel=0.006))
+
 # ---------------------------------------------------------------- engines and wings, mirrored
 for s in (-1, 1):
     tag = "L" if s < 0 else "R"
@@ -227,55 +357,168 @@ for s in (-1, 1):
     parts.append(plate(f"wing_dark_{tag}", [(0.08, 0.28), (0.42, 0.48), (0.5, 1.22), (0.08, 1.3)], 0.02, M["black"], 0.062))
     parts.append(plate(f"wing_shade_{tag}", [(0.7, 0.62), (1.18, 0.98), (1.26, 1.5), (0.76, 1.32)], 0.02, M["shade"], 0.064))
 
-# ---------------------------------------------------------------- join per material, export
-bpy.ops.object.select_all(action="DESELECT")
-by_mat = {}
-for ob in parts:
-    by_mat.setdefault(ob.data.materials[0].name, []).append(ob)
-for name, obs in by_mat.items():
-    for ob in obs:  # bake the bevels in before merging
-        bpy.context.view_layer.objects.active = ob
-        for mod in list(ob.modifiers):
-            bpy.ops.object.modifier_apply(modifier=mod.name)
-    for ob in obs:
-        ob.select_set(True)
-    bpy.context.view_layer.objects.active = obs[0]
-    bpy.ops.object.join()
-    bpy.context.active_object.name = name
-    bpy.ops.object.select_all(action="DESELECT")
+# ---------------------------------------------------------------- one mesh, one UV atlas, bake, export
+import numpy as np
 
-os.makedirs(os.path.dirname(OUT), exist_ok=True)
-bpy.ops.export_scene.gltf(filepath=OUT, export_format="GLB", export_yup=True, export_apply=True,
-                          export_materials="EXPORT", export_cameras=False, export_lights=False)
-print("EXPORTED", OUT, os.path.getsize(OUT), "bytes")
-tris = sum(len(o.data.polygons) for o in bpy.data.objects)
-print("faces:", tris)
+bpy.ops.object.select_all(action="DESELECT")
+for ob in parts:
+    bpy.context.view_layer.objects.active = ob
+    for mod in list(ob.modifiers):
+        bpy.ops.object.modifier_apply(modifier=mod.name)
+for ob in parts:
+    ob.select_set(True)
+bpy.context.view_layer.objects.active = parts[0]
+bpy.ops.object.join()
+ship = bpy.context.active_object
+ship.name = "ship"
+
+bpy.ops.object.mode_set(mode="EDIT")
+bpy.ops.mesh.select_all(action="SELECT")
+bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.004, correct_aspect=True)
+bpy.ops.uv.average_islands_scale()
+bpy.ops.uv.pack_islands(margin=0.004)
+bpy.ops.object.mode_set(mode="OBJECT")
+
+ATLAS = int(argv[argv.index("--atlas") + 1]) if "--atlas" in argv else 2048
+sc = bpy.context.scene
+sc.render.engine = "CYCLES"
+sc.cycles.device = "CPU"
+sc.cycles.samples = 24
+sc.cycles.use_denoising = False
+sc.world = bpy.data.worlds.new("bake")
+sc.world.light_settings.distance = 0.6
+bk = sc.render.bake
+bk.use_pass_direct = bk.use_pass_indirect = False
+bk.use_pass_color = True
+bk.normal_space = "TANGENT"
+bk.margin, bk.margin_type = 12, "EXTEND"
+bk.use_clear = True
+
+TEXDIR = os.path.join(os.path.dirname(OUT), "textures")
+os.makedirs(TEXDIR, exist_ok=True)
+
+
+def target(name, color):
+    im = bpy.data.images.new(name, ATLAS, ATLAS, alpha=False, float_buffer=False)
+    im.colorspace_settings.name = "sRGB" if color else "Non-Color"
+    return im
+
+
+def do_bake(kind, im, **kw):
+    nodes = []
+    for meta in META.values():
+        nt = meta["mat"].node_tree
+        tn = nt.nodes.new("ShaderNodeTexImage")
+        tn.image = im
+        nt.nodes.active = tn
+        nodes.append((nt, tn))
+    bpy.context.view_layer.objects.active = ship
+    ship.select_set(True)
+    bpy.ops.object.bake(type=kind, **kw)
+    for nt, tn in nodes:
+        nt.nodes.remove(tn)
+
+
+albedo, rough_im, norm_im, metal_im, ao_im = (target("albedo", True), target("rough", False), target("normal", False), target("metal", False), target("ao", False))
+do_bake("DIFFUSE", albedo)
+do_bake("ROUGHNESS", rough_im)
+do_bake("NORMAL", norm_im)
+do_bake("AO", ao_im)
+
+# metallic: bake a temporary emission carrying each material's metallic value
+for meta in META.values():
+    nt = meta["mat"].node_tree
+    em = nt.nodes.new("ShaderNodeEmission")
+    nt.links.new(meta["metal"], em.inputs[0])
+    nt.links.new(em.outputs[0], meta["out"].inputs[0])
+do_bake("EMIT", metal_im)
+
+# pack occlusion / roughness / metallic into R / G / B (glTF's layout) and write the three maps
+def px(im):
+    a = np.empty(ATLAS * ATLAS * 4, dtype=np.float32)
+    im.pixels.foreach_get(a)
+    return a.reshape(ATLAS, ATLAS, 4)
+
+
+orm = np.ones((ATLAS, ATLAS, 4), dtype=np.float32)
+orm[..., 0], orm[..., 1], orm[..., 2] = px(ao_im)[..., 0], px(rough_im)[..., 0], px(metal_im)[..., 0]
+orm_im = target("orm", False)
+orm_im.pixels.foreach_set(orm.ravel())
+
+sc.render.image_settings.file_format = "JPEG"
+sc.render.image_settings.color_depth = "8"
+sc.render.image_settings.quality = 90
+for im, fname in ((albedo, "ship_albedo.jpg"), (orm_im, "ship_orm.jpg"), (norm_im, "ship_normal.jpg")):
+    im.save_render(os.path.join(TEXDIR, fname), scene=sc)
+    im.filepath_raw = os.path.join(TEXDIR, fname)
+    im.source = "FILE"
+    im.reload()
+
+# replace every procedural material with the one baked material
+final = bpy.data.materials.new("ship")
+final.use_nodes = True
+nt = final.node_tree
+nt.nodes.clear()
+pb = nt.nodes.new("ShaderNodeBsdfPrincipled")
+out = nt.nodes.new("ShaderNodeOutputMaterial")
+nt.links.new(pb.outputs[0], out.inputs[0])
+
+
+def tex(im, non_color):
+    t = nt.nodes.new("ShaderNodeTexImage")
+    t.image = im
+    return t
+
+
+ta, to, tn_ = tex(albedo, False), tex(orm_im, True), tex(norm_im, True)
+nt.links.new(ta.outputs["Color"], pb.inputs["Base Color"])
+sp = nt.nodes.new("ShaderNodeSeparateColor")
+nt.links.new(to.outputs["Color"], sp.inputs[0])
+nt.links.new(sp.outputs[1], pb.inputs["Roughness"])
+nt.links.new(sp.outputs[2], pb.inputs["Metallic"])
+nm = nt.nodes.new("ShaderNodeNormalMap")
+nt.links.new(tn_.outputs["Color"], nm.inputs["Color"])
+nt.links.new(nm.outputs[0], pb.inputs["Normal"])
+# glTF occlusion comes from a custom group named "glTF Material Output" with an Occlusion socket
+grp = bpy.data.node_groups.new("glTF Material Output", "ShaderNodeTree")
+grp.interface.new_socket("Occlusion", in_out="INPUT", socket_type="NodeSocketFloat")
+gn = nt.nodes.new("ShaderNodeGroup")
+gn.node_tree = grp
+nt.links.new(sp.outputs[0], gn.inputs["Occlusion"])
+
+ship.data.materials.clear()
+ship.data.materials.append(final)
+
+bpy.ops.export_scene.gltf(filepath=OUT, export_format="GLTF_SEPARATE", export_image_format="JPEG", export_jpeg_quality=88,
+                          export_texture_dir="textures", export_yup=True, export_apply=True, export_materials="EXPORT",
+                          export_cameras=False, export_lights=False)
+print("EXPORTED", OUT, "faces:", len(ship.data.polygons))
 
 # ---------------------------------------------------------------- optional preview render
 if RENDER:
-    sc = bpy.context.scene
     sc.render.engine = "BLENDER_EEVEE"
     sc.render.resolution_x, sc.render.resolution_y = 1400, 800
+    sc.render.image_settings.file_format = "PNG"
     sc.render.filepath = RENDER
     sc.world = bpy.data.worlds.new("w")
     sc.world.use_nodes = True
     sc.world.node_tree.nodes["Background"].inputs[0].default_value = (0.03, 0.035, 0.05, 1)
     sc.world.node_tree.nodes["Background"].inputs[1].default_value = 0.6
+    tgt = bpy.data.objects.new("t", None)
+    sc.collection.objects.link(tgt)
     for loc, energy in [((-4, -6, 7), 900), ((6, 5, 3), 400)]:
         ld = bpy.data.lights.new("l", "AREA")
         ld.energy, ld.size = energy, 6
         lo = bpy.data.objects.new("l", ld)
         lo.location = loc
-        col.objects.link(lo)
+        sc.collection.objects.link(lo)
         c = lo.constraints.new("TRACK_TO")
-        tgt = bpy.data.objects.new("t", None)
-        col.objects.link(tgt)
         c.target, c.track_axis, c.up_axis = tgt, "TRACK_NEGATIVE_Z", "UP_Y"
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
-    col.objects.link(cam)
-    cam.location = Vector((-5.2, -6.2, 3.4))
-    cam.constraints.new("TRACK_TO").target = tgt
-    cam.constraints[0].track_axis, cam.constraints[0].up_axis = "TRACK_NEGATIVE_Z", "UP_Y"
+    sc.collection.objects.link(cam)
+    cam.location = Vector((4.4, 5.2, 3.2))     # nose-side three-quarter
+    c = cam.constraints.new("TRACK_TO")
+    c.target, c.track_axis, c.up_axis = tgt, "TRACK_NEGATIVE_Z", "UP_Y"
     cam.data.lens = 38
     sc.camera = cam
     bpy.ops.render.render(write_still=True)

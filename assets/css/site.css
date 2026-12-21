@@ -390,3 +390,14 @@ dialog .x{position:absolute;top:1rem;right:1rem;background:0;border:1px solid #f
 .lost p{margin:0 auto 1rem}
 .lost .back{display:inline-block;margin-top:1.5rem;border:1px solid #ffffff30;border-radius:99px;padding:.7rem 1.3rem;text-decoration:none;color:var(--ink)}
 .lost .back:hover{background:var(--amb);color:var(--bg);border-color:var(--amb)}
+
+/* background music card: YouTube's player must stay visible at 200px or more */
+.music{position:fixed;left:clamp(.8rem,2vw,1.6rem);top:50%;translate:0 -50%;z-index:160;width:200px;background:#080A12e6;border:1px solid #ffffff26;border-radius:14px;overflow:hidden;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.music-bar{display:flex;justify-content:space-between;align-items:center;padding:.4rem .5rem .4rem .8rem;font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+.music-bar button,.music-open{background:0;border:0;color:var(--mute);font:inherit;font-size:1.1rem;line-height:1;cursor:pointer;transition:color .3s}
+.music-bar button{padding:.2rem .4rem}
+.music-bar button:hover,.music-open:hover{color:var(--ink)}
+.music-frame iframe{display:block;width:200px;height:200px;border:0}
+.music-open{position:fixed;left:clamp(.8rem,2vw,1.6rem);bottom:clamp(.8rem,2vw,1.6rem);z-index:160;width:2.6rem;height:2.6rem;border-radius:50%;border:1px solid #ffffff26;background:#080A1299;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.music-open[hidden]{display:none}
+@media (max-width:700px){.music{top:auto;bottom:clamp(.8rem,2vw,1.6rem);translate:none}}

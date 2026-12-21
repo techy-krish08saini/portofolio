@@ -6,6 +6,7 @@
  * Browsers keep a page silent until the visitor interacts with it, so when sound is
  * blocked the clock holds at T-100 until they press the button.
  */
+import { startMusic } from "./music.js?v=9";
 export const SLOW = 5;        // seconds of slow ticking
 const SLOW_STEP = 0.5;        // seconds per number while slow
 const FAST = 3.4;             // seconds from there to zero
@@ -206,6 +207,7 @@ export async function launch({ gsap, boot, target, onTune, onBirth }) {
     boot.classList.add("running");
     if (!withSound) { sound?.close(0); sound = null; snd.hidden = true; }
     sound?.engines();
+    if (withSound) startMusic();
     onTune(true);
     let tuning = true;
     const t = { v: 0 }, mid = q(".boot-mid");
