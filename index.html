@@ -16,21 +16,24 @@
 <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/assets/fonts/newsreader-latin-300-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/instrument-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/css/site.css">
-<script src="/assets/js/boot.js"></script>
+<link rel="stylesheet" href="/assets/css/site.css?v=6">
+<script src="/assets/js/boot.js?v=6"></script>
 </head>
 <body>
 <a class="skip" href="#about">Skip to content</a>
 
-<!-- boot sequence: shown once per visit, skipped for reduced motion -->
-<div class="boot" id="boot" aria-hidden="true">
-  <div class="boot-top"><span>Krish Saini</span><span>Portfolio · 2026</span></div>
+<!-- opening countdown (assets/js/launch.js): skipped for reduced motion -->
+<div class="boot" id="boot" role="dialog" aria-label="Opening countdown">
+  <div class="boot-top"><span>Krish Saini</span><button class="boot-b" id="bootSkip" type="button">Skip</button></div>
   <div class="boot-mid">
-    <p class="boot-s" id="bootS">Calibrating gravity</p>
-    <div class="boot-n"><span id="bootN">000</span><small>%</small></div>
+    <div class="boot-l">
+      <p class="boot-s" id="bootS">Calibrating gravity</p>
+      <div class="boot-go"><button id="bootGo" type="button">Start the countdown</button><button class="boot-b" id="bootQuiet" type="button">Start without sound</button></div>
+    </div>
+    <div class="boot-n" aria-hidden="true"><small>T–</small><span id="bootN">100</span></div>
   </div>
-  <div class="boot-bar"><i id="bootBar"></i></div>
-  <div class="boot-bot"><span>28.4595° N · 77.0266° E</span><span id="bootT">T+00:00</span></div>
+  <div class="boot-bar" aria-hidden="true"><i id="bootBar"></i></div>
+  <div class="boot-bot"><span>28.4595° N · 77.0266° E</span><button class="boot-b" id="bootSnd" type="button" aria-pressed="true">Sound on</button></div>
 </div>
 
 <div class="prog" id="prog"></div>
@@ -200,6 +203,6 @@
 <script src="/assets/vendor/ScrollTrigger.min.js" defer></script>
 <script src="/assets/vendor/ScrambleTextPlugin.min.js" defer></script>
 <script src="/assets/vendor/lenis.min.js" defer></script>
-<script type="module" src="/assets/js/main.js"></script>
+<script type="module" src="/assets/js/main.js?v=6"></script>
 </body>
 </html>
