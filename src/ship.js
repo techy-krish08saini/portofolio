@@ -8,6 +8,10 @@ import {
   BoxGeometry, ConeGeometry, CylinderGeometry, ExtrudeGeometry, Shape, MeshStandardMaterial, MeshBasicMaterial, LineBasicMaterial,
   HemisphereLight, DirectionalLight, PointLight, AdditiveBlending, DoubleSide, CatmullRomCurve3, Vector3, Matrix4, MathUtils,
 } from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+
+/** The hull modelled in Blender (src/blender/build_ship.py). Until it arrives, the ship built below in code is flown. */
+const MODEL = "/assets/models/ship.glb?v=1";
 
 const paint = (color, roughness = 0.5, metalness = 0.05) => new MeshStandardMaterial({ color, roughness, metalness, flatShading: true, side: DoubleSide });
 const M = {
@@ -64,8 +68,9 @@ function plume(len, r, rgb, peak) {
 }
 
 function buildShip() {
-  const ship = new Group(), plumes = [];
-  const add = (...m) => ship.add(...m);
+  const ship = new Group(), body = new Group(), plumes = [];
+  ship.add(body);
+  const add = (...m) => body.add(...m);
 
   // hull, with a black skirt running round its lower edge
   add(loft(HULL.map((h) => outline(h[0])), M.white));
@@ -117,15 +122,15 @@ function buildShip() {
     add(wing);
 
     const nozzle = new Mesh(new CylinderGeometry(0.13, 0.13, 0.02, 20), new MeshBasicMaterial({ color: "#FFF3DC" }));
-    nozzle.rotation.x = Math.PI / 2; nozzle.position.set(s * 0.52, 0.45, 2.03); add(nozzle);
-    for (const p of [plume(3.4, 0.19, [0.84, 0.6, 0.34], 0.55), plume(1.7, 0.12, [1, 0.94, 0.82], 0.95)]) { p.position.set(s * 0.52, 0.45, 2.03); add(p); plumes.push(p); }
+    nozzle.rotation.x = Math.PI / 2; nozzle.position.set(s * 0.52, 0.45, 2.03); ship.add(nozzle);
+    for (const p of [plume(3.4, 0.19, [0.84, 0.6, 0.34], 0.55), plume(1.7, 0.12, [1, 0.94, 0.82], 0.95)]) { p.position.set(s * 0.52, 0.45, 2.03); ship.add(p); plumes.push(p); }
   }
 
   // thin panel lines on every painted part
   const parts = [];
-  ship.traverse((o) => { if (o.isMesh && (o.material === M.white || o.material === M.shade)) parts.push(o); });
+  body.traverse((o) => { if (o.isMesh && (o.material === M.white || o.material === M.shade)) parts.push(o); });
   parts.forEach((o) => o.add(new LineSegments(new EdgesGeometry(o.geometry, 12), seam)));
-  return { ship, plumes };
+  return { ship, body, plumes };
 }
 
 const N = 44; // points in each light trail
@@ -143,13 +148,17 @@ function trail() {
 /** The whole flight. draw(p) renders progress p (0..1); aim is the screen point it dives into (-1..1, y up). */
 export function createFlight(renderer, { aimY = 0.4 } = {}) {
   const scene = new Scene(), cam = new PerspectiveCamera(40, 1, 0.1, 200);
-  const { ship, plumes } = buildShip();
+  const { ship, body, plumes } = buildShip();
   const trails = [trail(), trail()];
   scene.add(ship, ...trails);
   scene.add(new HemisphereLight("#C9D8EC", "#2A2430", 1.5));
   const key = new DirectionalLight("#FFF1DC", 3); key.position.set(-3, 7, 6); scene.add(key);
   const rim = new DirectionalLight("#829DBD", 2); rim.position.set(6, 1, -6); scene.add(rim);
   const heart = new PointLight("#D6A96B", 0, 0, 1.2); scene.add(heart);
+
+  // swap in the Blender hull once it has loaded; on any failure the code-built one stays
+  fetch(MODEL).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject())).then((buf) => new GLTFLoader().parseAsync(buf, ""))
+    .then((gltf) => { ship.remove(body); ship.add(gltf.scene); renderer.compile(scene, cam); }).catch(() => {});
 
   let curve;
   const measure = () => {
