@@ -1,5 +1,5 @@
-import { createBlackHole } from "./blackhole.js?v=9";
-import { launch, COLLAPSE } from "./launch.js?v=9";
+import { createBlackHole } from "./blackhole.js?v=10";
+import { launch, COLLAPSE } from "./launch.js?v=10";
 
 const S = window.SITE;
 const $ = (s, r = document) => r.querySelector(s);
@@ -182,7 +182,7 @@ const ANCHORS = [
 ];
 const loadScene = async (still) => {
   try {
-    const { createScene } = await import("./scene.js?v=9");
+    const { createScene } = await import("./scene.js?v=10");
     const cv = $("#objs");
     scene = createScene(cv, ANCHORS.map((a) => ({ ...a, x: SMALL ? Math.sign(a.x) * 0.55 : a.x, el: $(a.sel) })), { small: SMALL, still, aimY: SMALL ? 0.42 : 0.4 });
     if (!scene) return;
