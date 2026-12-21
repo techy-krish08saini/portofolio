@@ -13,6 +13,7 @@ import {
   MeshStandardMaterial, LineBasicMaterial, PointsMaterial, MeshBasicMaterial,
   AmbientLight, DirectionalLight, PointLight, Color, DoubleSide, AdditiveBlending, MathUtils, SRGBColorSpace,
 } from "three";
+import { createFlight } from "./ship.js";
 
 const AMBER = new Color("#D6A96B"), STEEL = new Color("#829DBD"), INK = new Color("#EAE8E2"), NAVY = new Color("#101827");
 
@@ -133,11 +134,11 @@ const MAKERS = { station, tesseract, football, lattice, crystal, planet };
  * @param canvas  fixed full-screen canvas
  * @param anchors [{ el, kind, x, y, z, s }]: x in [-1,1] of the view width, y in px below the element's top (or a fraction of its height if <= 1)
  */
-export function createScene(canvas, anchors, { small = false, still = false } = {}) {
+export function createScene(canvas, anchors, { small = false, still = false, aimY = 0.4 } = {}) {
   let renderer;
   try { renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" }); }
   catch { return null; }
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, small ? 1.5 : 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   renderer.outputColorSpace = SRGBColorSpace;
 
   const scene = new Scene();
@@ -194,15 +195,19 @@ export function createScene(canvas, anchors, { small = false, still = false } = 
   };
 
   measure();
+  renderer.compile(scene, cam);
   addEventListener("resize", measure);
-  document.addEventListener("visibilitychange", () => (document.hidden ? api.stop() : !still && api.start()));
+  document.addEventListener("visibilitychange", () => (document.hidden ? api.stop() : !still && !api.resting && api.start()));
 
   const api = {
+    flight: null,
+    resting: false,
     measure,
     update(scroll, vel) { state.scroll = scroll; state.vel = vel; if (still) frame(performance.now()); },
     start() { if (!running) { running = true; raf = requestAnimationFrame(frame); } },
     stop() { running = false; cancelAnimationFrame(raf); },
     still() { frame(t0 + 4000); },
   };
+  if (!still) { try { api.flight = createFlight(renderer, { aimY }); } catch { /* the hole still forms without the ship */ } }
   return api;
 }

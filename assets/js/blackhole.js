@@ -24,6 +24,8 @@ uniform float uTime, uDiskTime, uAspect, uTanFov, uMass, uDisk, uStars, uSteps;
 uniform vec3 uCamPos;
 uniform mat3 uCamRot;
 uniform vec2 uShift;
+// Formation: horizon radius, disk size, disk winding, core flash, shock wave (0..1, 1 = gone)
+uniform float uHorizon, uReach, uTwist, uFlash, uWave;
 varying vec2 vUv;
 
 const vec3 DEEP  = vec3(0.031, 0.039, 0.071);  // #080A12
@@ -69,7 +71,7 @@ vec4 disk(vec3 p, vec3 dir) {
   float r = length(p.xz);
   if (r < 2.6 || r > 12.0) return vec4(0.0);
   float phi = atan(p.z, p.x);
-  float a = phi - uDiskTime * 2.4 / pow(r, 1.5);          // inner rings turn faster
+  float a = phi - uDiskTime * 2.4 / pow(r, 1.5) - uTwist / r;          // inner rings turn faster
   vec3 q = vec3(cos(a) * r, sin(a) * r, r * 0.35);
   float bands = fbm(q * 0.9) * 0.65 + fbm(vec3(r * 3.1, a * 0.6, 1.3)) * 0.35;
   float t = (r - 2.6) / 9.4, temp = pow(1.0 - t, 1.7);
@@ -87,6 +89,12 @@ void main() {
   vec2 uv = vUv * 2.0 - 1.0;
   uv.x *= uAspect;
   uv -= uShift;
+  // The shock wave: a ring of bent space racing outwards, dragging the stars with it
+  float rad = length(uv), ringR = uWave * 2.9, live = (1.0 - uWave) * step(0.0001, uWave);
+  float off = (rad - ringR) / (0.05 + 0.16 * uWave), ring = exp(-off * off) * live;
+  float edge = (rad - ringR) / (0.008 + 0.012 * uWave);
+  float crest = live * (exp(-edge * edge) + 0.28 * exp(min(edge, 0.0) * 0.11) * step(edge, 0.0));  // bright rim, soft wake
+  uv *= 1.0 - ring * 0.22 * sign(off);
   vec3 dir = normalize(uCamRot * vec3(uv * uTanFov, -1.0));
   vec3 pos = uCamPos;
   vec3 hv = cross(pos, dir);
@@ -96,19 +104,19 @@ void main() {
   bool captured = false;
   for (int i = 0; i < 200; i++) {
     if (float(i) >= uSteps) break;
-    float r = length(pos);
+    float r = max(length(pos), 0.05);
     float dt = clamp(0.06 * r, 0.02, 3.0);
     vec3 prev = pos;
-    dir += -1.5 * h2 * pos / pow(r, 5.0) * uMass * dt;   // not renormalised: the equation needs it
+    dir += -1.5 * h2 * pos / pow(r, 5.0) * uMass * uHorizon * dt;   // not renormalised: the equation needs it
     pos += dir * dt;
     if (uDisk > 0.0 && prev.y * pos.y < 0.0) {
-      vec4 dk = disk(mix(prev, pos, prev.y / (prev.y - pos.y)), dir);
+      vec4 dk = disk(mix(prev, pos, prev.y / (prev.y - pos.y)) / uReach, dir);
       dk.a *= uDisk;
       col += (1.0 - alpha) * dk.rgb * dk.a;
       alpha += (1.0 - alpha) * dk.a;
     }
-    glow += exp(-pow((r - 1.5) * 3.0, 2.0)) * dt * 0.05 * uMass;
-    if (r < 1.0) { captured = true; break; }
+    glow += exp(-pow((r / max(uHorizon, 0.02) - 1.5) * 3.0, 2.0)) * dt * 0.05 * uMass;
+    if (r < uHorizon) { captured = true; break; }
     if (alpha > 0.985) break;
     if (r > 80.0 && dot(pos, dir) > 0.0) break;
   }
@@ -116,6 +124,10 @@ void main() {
     col += (1.0 - alpha) * background(normalize(dir));
     col += glow * mix(AMBER, INK, 0.5) * 1.1;
   }
+  // Light of the collapse: a hard core, a soft bloom and a thin streak along the disk
+  float core = 0.012 / (rad * rad + 0.004) + 0.5 * exp(-rad * 2.6) + 0.5 * exp(-abs(uv.y) * 38.0 - abs(uv.x) * 1.5);
+  col += mix(AMBER, INK, clamp(uFlash * 0.7 - rad * 1.4, 0.0, 1.0)) * core * uFlash * uFlash;
+  col += mix(INK, AMBER, smoothstep(0.0, 0.35, uWave)) * crest * live * 0.8;
   col = vec3(1.0) - exp(-col * 1.25);
   float vig = smoothstep(1.7, 0.35, length(vUv * 2.0 - 1.0));
   col *= 0.55 + 0.45 * vig;
@@ -170,10 +182,10 @@ export function createBlackHole(canvas, { quality = 1 } = {}) {
   gl.enableVertexAttribArray(loc);
   gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
   const U = {};
-  for (const n of ["uTime", "uDiskTime", "uAspect", "uTanFov", "uMass", "uDisk", "uStars", "uSteps", "uCamPos", "uCamRot", "uShift"]) U[n] = gl.getUniformLocation(prog, n);
+  for (const n of ["uTime", "uDiskTime", "uAspect", "uTanFov", "uMass", "uDisk", "uStars", "uSteps", "uCamPos", "uCamRot", "uShift", "uHorizon", "uReach", "uTwist", "uFlash", "uWave"]) U[n] = gl.getUniformLocation(prog, n);
 
   /** What the scroll timeline animates. Distances in horizon radii, angles in radians. */
-  const view = { dist: 30, elev: 0.14, azim: 0.6, tilt: 0.0, fov: 40, mass: 1, disk: 1, stars: 1, spin: 1, shiftX: 0, shiftY: 0 };
+  const view = { dist: 30, elev: 0.14, azim: 0.6, tilt: 0.0, fov: 40, mass: 1, disk: 1, stars: 1, spin: 1, shiftX: 0, shiftY: 0, horizon: 1, reach: 1, twist: 0, flash: 0, wave: 0, tuning: false, steady: false };
 
   // Resolution: the ray tracer is expensive, so render below screen resolution and adapt to the frame rate
   let scale = Math.min(window.devicePixelRatio || 1, 1.5) * 0.62 * quality;
@@ -195,8 +207,8 @@ export function createBlackHole(canvas, { quality = 1 } = {}) {
     last = now;
     // Adapt: drop resolution if frames are slow, raise it again when there is room
     if (dt > 0.026) slow++; else if (dt < 0.015) fast++;
-    if (slow > 20) { scale = Math.max(0.32, scale * 0.85); steps = Math.max(90, steps - 15); slow = fast = 0; }
-    if (fast > 240) { scale = Math.min(Math.min(window.devicePixelRatio || 1, 1.5) * 0.75, scale * 1.08); fast = slow = 0; }
+    if (slow > (view.tuning ? 6 : 20)) { scale = Math.max(0.32, scale * 0.85); steps = Math.max(90, steps - 15); slow = fast = 0; }
+    if (fast > 240 && !view.steady) { scale = Math.min(Math.min(window.devicePixelRatio || 1, 1.5) * 0.75, scale * 1.08); fast = slow = 0; }
     diskT += dt * view.spin;
     draw((now - t0) / 1000);
   };
@@ -213,6 +225,11 @@ export function createBlackHole(canvas, { quality = 1 } = {}) {
     gl.uniform1f(U.uDisk, view.disk);
     gl.uniform1f(U.uStars, view.stars);
     gl.uniform1f(U.uSteps, steps);
+    gl.uniform1f(U.uHorizon, Math.max(0, view.horizon));
+    gl.uniform1f(U.uReach, Math.max(0.02, view.reach));
+    gl.uniform1f(U.uTwist, view.twist);
+    gl.uniform1f(U.uFlash, view.flash);
+    gl.uniform1f(U.uWave, view.wave);
     gl.uniform2f(U.uShift, view.shiftX, view.shiftY);
     gl.uniform3f(U.uCamPos, pos[0], pos[1], pos[2]);
     gl.uniformMatrix3fv(U.uCamRot, false, lookAt(pos, view.tilt));

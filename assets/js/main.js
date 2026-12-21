@@ -1,4 +1,5 @@
-import { createBlackHole } from "./blackhole.js";
+import { createBlackHole } from "./blackhole.js?v=6";
+import { launch, COLLAPSE } from "./launch.js?v=6";
 
 const S = window.SITE;
 const $ = (s, r = document) => r.querySelector(s);
@@ -124,7 +125,7 @@ const ti = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersec
 sections.forEach((s) => ti.observe(s));
 
 /* ======================= 2D star field ======================= */
-let scrollY_ = 0;
+let scrollY_ = 0, calm = false;
 {
   const cv = $("#sky"), g = cv.getContext("2d");
   let W, H, D, stars = [];
@@ -135,6 +136,7 @@ let scrollY_ = 0;
     stars = Array.from({ length: Math.round((innerWidth * innerHeight) / 6500) }, () => ({ x: rnd() * W, y: rnd() * H, r: (rnd() * 1.1 + 0.3) * D, z: rnd() * 0.8 + 0.2, p: rnd() * 6 }));
   };
   const draw = (t) => {
+    if (calm) { requestAnimationFrame(draw); return; }
     g.clearRect(0, 0, W, H);
     for (const s of stars) {
       const yy = (((s.y - scrollY_ * s.z * 0.3 * D) % H) + H) % H;
@@ -180,12 +182,12 @@ const ANCHORS = [
 ];
 const loadScene = async (still) => {
   try {
-    const { createScene } = await import("./scene.js");
+    const { createScene } = await import("./scene.js?v=6");
     const cv = $("#objs");
-    scene = createScene(cv, ANCHORS.map((a) => ({ ...a, x: SMALL ? Math.sign(a.x) * 0.55 : a.x, el: $(a.sel) })), { small: SMALL, still });
+    scene = createScene(cv, ANCHORS.map((a) => ({ ...a, x: SMALL ? Math.sign(a.x) * 0.55 : a.x, el: $(a.sel) })), { small: SMALL, still, aimY: SMALL ? 0.42 : 0.4 });
     if (!scene) return;
     cv.classList.add("on");
-    if (still) scene.still(); else scene.start();
+    if (still) scene.still(); else if (!calm) scene.start(); else scene.resting = true;
     window.ScrollTrigger?.addEventListener("refresh", () => scene.measure());
   } catch { /* WebGL or module load failed: the page is complete without it */ }
 };
@@ -255,37 +257,70 @@ function run() {
 
   /* ---------- boot sequence, then the hero ---------- */
   const boot = $("#boot");
-  const k = { intro: bh ? 0 : 1, hero: 0, leave: 0, contact: 0 };
+  const k = { intro: bh ? 0 : 1, show: bh ? 0 : 1, spin: 0, tune: false, hero: 0, leave: 0, contact: 0 };
   const heroIn = gsap.timeline({ paused: true });
-  if (bh) heroIn.to(k, { intro: 1, duration: 2.6, ease: "power2.inOut" }, 0);
   heroIn
     .to("#home h1 .c", { y: 0, rotate: 0, opacity: 1, stagger: 0.045, duration: 1.4 }, bh ? 0.6 : 0.1)
     .to("#home .fx", { opacity: 1, y: 0, stagger: 0.12, duration: 1.4 }, bh ? 1.2 : 0.5)
     .from(".coord", { opacity: 0, letterSpacing: "0.6em", duration: 1.8 }, bh ? 0.9 : 0.3)
     .from(".hero-meta p", { opacity: 0, y: 16, stagger: 0.1, duration: 1.2 }, bh ? 1.5 : 0.7)
     .from(".scrollhint", { opacity: 0, y: 12, duration: 1 }, bh ? 1.8 : 0.8)
+    .from(".hud", { opacity: 0, duration: 1.2 }, bh ? 1.3 : 0.4)
     .from("#nav > *", { y: -30, opacity: 0, stagger: 0.08, duration: 1.2 }, bh ? 1.3 : 0.4);
 
+  const heroShift = SMALL ? 0.42 : 0.4;
+
+  /* The ship sweeps past and dives into one point. There the black hole is born: the point ignites, a shock wave bends the stars, the horizon opens
+     and the gas unwinds into the disk. Other moving layers rest meanwhile, so the frames all go here. */
+  function birth(skipped) {
+    const flight = !skipped && bh ? scene?.flight : null;
+    const at = skipped ? 0.1 : flight ? flight.time : COLLAPSE;
+    const settle = () => { calm = false; root.classList.remove("birth"); if (!document.hidden) { if (scene) scene.resting = false; scene?.start(); } if (bh) bh.view.steady = false; };
+    const words = () => heroIn.play();
+    if (!bh) { gsap.delayedCall(skipped ? 0 : at, () => { words(); lenis?.start(); }); return at; }
+    const v = bh.view;
+    calm = true;
+    root.classList.add("birth");
+    scene?.stop();
+    if (scene) scene.resting = true;
+    Object.assign(v, { steady: true, horizon: 0, reach: 0.04, twist: 46, flash: 0, wave: 0 });
+    Object.assign(k, { show: 1, intro: 0, spin: 7, gas: 0, sky: 0 });
+    const tl = gsap.timeline({ onComplete: settle });
+    tl.to(k, { sky: 1, duration: 0.9, ease: "power1.inOut" }, 0)
+      .to(v, { flash: 0.3, duration: at, ease: "power3.in" }, 0)
+      .to(v, { flash: 1.5, duration: 0.09, ease: "power2.out" }, at)
+      .to(v, { flash: 0, duration: 2.1, ease: "power2.out" }, at + 0.09)
+      .to(v, { wave: 1, duration: 2.1, ease: "power2.out" }, at)
+      .to(v, { horizon: 1, duration: 2.2, ease: "power2.inOut" }, at + 0.05)
+      .to(k, { gas: 1, duration: 0.9, ease: "power1.inOut" }, at + 0.1)
+      .to(v, { reach: 1, duration: 2.9, ease: "power2.out" }, at + 0.1)
+      .to(v, { twist: 0, duration: 3.6, ease: "power2.out" }, at + 0.1)
+      .to(k, { spin: 0, duration: 3.6, ease: "power2.out" }, at + 0.1)
+      .to(k, { intro: 1, duration: 3.4, ease: "power2.out" }, at)
+      .add(words, at + 0.9)
+      .add(() => lenis?.start(), at + 1.9);
+    if (flight) {
+      const f = { p: 0 };
+      root.classList.add("flight");
+      flight.measure();
+      tl.to(f, { p: 1, duration: at, ease: "none", onUpdate: () => flight.draw(f.p), onComplete: () => { flight.clear(); root.classList.remove("flight"); } }, 0);
+    }
+    if (skipped) tl.timeScale(1.7);
+    return at;
+  }
+
   if (boot && getComputedStyle(boot).display !== "none") {
+    if (!location.hash) { history.scrollRestoration = "manual"; scrollTo(0, 0); }
     lenis?.stop();
-    const n = { v: 0 }, lines = ["Calibrating gravity", "Plotting the route", "Warming the engines", "Opening the wormhole"];
-    const t0 = performance.now();
-    gsap.timeline({
-      onComplete: () => { boot.remove(); lenis?.start(); try { sessionStorage.setItem("ks-boot", "1"); } catch {} },
-    })
-      .to(n, { v: 100, duration: 2.2, ease: "power2.inOut", onUpdate: () => {
-        $("#bootN").textContent = String(Math.round(n.v)).padStart(3, "0");
-        const s = lines[Math.min(3, Math.floor(n.v / 26))];
-        if ($("#bootS").textContent !== s) $("#bootS").textContent = s;
-        $("#bootT").textContent = `T+00:${String(Math.floor((performance.now() - t0) / 1000 * 10)).padStart(2, "0")}`;
-      } }, 0)
-      .to("#bootBar", { scaleX: 1, duration: 2.2, ease: "power2.inOut" }, 0)
-      .to(boot.children, { opacity: 0, y: -20, stagger: 0.04, duration: 0.5, ease: "power2.in" }, 2.35)
-      .to(boot, { clipPath: "inset(0 0 100% 0)", duration: 1.1, ease: "expo.inOut" }, 2.6)
-      .add(() => heroIn.play(), 2.75);
+    launch({
+      gsap, boot,
+      target: () => ({ x: innerWidth / 2, y: innerHeight * (0.5 - heroShift / 2) }),
+      onTune: (on) => { k.tune = on; if (bh) bh.view.tuning = on; },
+      onBirth: birth,
+    });
   } else {
     boot?.remove();
-    heroIn.play();
+    birth(true);
   }
   loadScene(false);
 
@@ -302,7 +337,7 @@ function run() {
     gsap.ticker.add(() => {
       sm.hero = lerp(sm.hero, k.hero, 0.12);
       sm.contact = lerp(sm.contact, k.contact, 0.12);
-      const heroVis = k.intro * (1 - k.leave);
+      const heroVis = k.show * (1 - k.leave);
       const vis = Math.max(heroVis, sm.contact);
       if (sm.contact > 0.001 && heroVis < 0.01) {
         const c = ease(sm.contact);
@@ -313,11 +348,11 @@ function run() {
         const h = ease(sm.hero);
         v.dist = lerp(SMALL ? 40 : 30, SMALL ? 13 : 11, h) + (1 - k.intro) * 16;
         v.elev = lerp(0.1, 0.46, h); v.azim = lerp(0.55, 1.35, h); v.tilt = 0;
-        v.shiftX = 0; v.shiftY = lerp(SMALL ? 0.42 : 0.4, 0, ease(clamp(h * 1.3)));
-        v.stars = clamp(k.intro * 1.6); v.disk = clamp(k.intro * 1.3 - 0.2); v.spin = 1 + h * 1.6;
+        v.shiftX = 0; v.shiftY = lerp(heroShift, 0, ease(clamp(h * 1.3)));
+        v.stars = k.sky ?? 1; v.disk = k.gas ?? 1; v.spin = 1 + h * 1.6 + k.spin;
       }
       canvas.style.opacity = vis.toFixed(3);
-      if (vis > 0.004) bh.start(); else bh.stop();
+      if (vis > 0.004 || k.tune) bh.start(); else bh.stop();
     });
   }
   /* the floating objects follow the smoothed scroll; scroll speed spins them */
